@@ -1,7 +1,7 @@
 name: visa_infinite_access_sdk_flutter
 description: >-
   Flutter wrapper for Visa Infinite Access, enabling cardholder benefit journeys on Android and iOS.
-version: 0.0.1
+version: 0.0.0
 repository: https://github.com/juspay/hyper-sdk-flutter
 homepage: https://juspay.in/
 
