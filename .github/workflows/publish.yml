@@ -2,7 +2,7 @@ name: Publish visa_infinite_access_sdk_flutter to pub.dev
 on:
   push:
     tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+'
+      - 'v[0-9]+.[0-9]+.[0-9]+-via.[0-9]+'
 
 jobs:
   publish:
@@ -21,7 +21,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.13.0'
+          flutter-version: '3.44.0'
 
       - name: Install dependencies
         run: flutter pub get

@@ -23,7 +23,7 @@ puts ("HyperSDK HyperSDK Version Version: #{hyper_sdk_version}")
 
 Pod::Spec.new do |s|
   s.name             = 'visa_infinite_access_sdk_flutter'
-  s.version          = '0.0.1'
+  s.version          = '0.0.0'
   s.summary          = 'Flutter plugin for Juspay SDK'
   s.description      = <<-DESC
 Flutter plugin for juspay SDK.

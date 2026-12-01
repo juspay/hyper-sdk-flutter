@@ -2,13 +2,13 @@ name: Release visa_infinite_access_sdk_flutter to pub.dev
 on:
   push:
     branches:
-      - main
+      - visa-infinite-access
 
 jobs:
   release:
     if: |
       github.ref_type == 'branch' &&
-      github.ref == 'refs/heads/main' &&
+      github.ref == 'refs/heads/visa-infinite-access' &&
       !contains(github.actor, 'bot') &&
       !contains(github.event.head_commit.message, '[skip ci]') &&
       !contains(github.event.head_commit.message, 'chore:')
@@ -36,7 +36,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.13.0'
+          flutter-version: '3.44.0'
 
       - name: Install dependencies
         run: flutter pub get
@@ -121,19 +121,24 @@ jobs:
           sed -i "s/s.version[ ]*=[ ]*'.*'/s.version          = '${{ env.new_version }}'/g" ios/visa_infinite_access_sdk_flutter.podspec
           sed -i "1s/^/# ${{ env.new_version }}\n* ${{ env.commit_message }}\n\n/" CHANGELOG.md
 
-          # Commit the updated pubspec.yaml file
+      - name: Commit version bump
+        run: |
           git add pubspec.yaml
           git add ios/visa_infinite_access_sdk_flutter.podspec
           git add CHANGELOG.md
-          git commit -m "chore: bump version to ${{ env.new_version }}"
-        shell: bash
+          git commit -m "chore: bump VIA version to ${{ env.new_version }}"
+
+      - name: Validate package before release
+        run: flutter pub publish --dry-run
 
       - name: Create tag for new version
         run: |
-          git tag "v${{ env.new_version }}"
-          git push origin "v${{ env.new_version }}"
+          RELEASE_TAG="v${{ env.new_version }}-via.1"
 
-      - name: Push release commit
-        run: |
-          git push origin main
-        shell: bash
+          if git rev-parse --quiet --verify "refs/tags/${RELEASE_TAG}"; then
+            echo "Tag ${RELEASE_TAG} already exists; nothing to release."
+            exit 0
+          fi
+          git tag "${RELEASE_TAG}"
+          git push origin visa-infinite-access
+          git push origin "${RELEASE_TAG}"
