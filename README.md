@@ -7,10 +7,17 @@
 
 ## Install
 
-```sh
-flutter pub add visa_infinite_access_sdk_flutter
-flutter pub get
+Add the SDK as a Git dependency in your application's `pubspec.yaml`:
+
+```yaml
+dependencies:
+  visa_infinite_access_sdk_flutter:
+    git:
+      url: https://github.com/juspay/hyper-sdk-flutter
+      ref: visa-infinite-access
 ```
+
+Then run `flutter pub get`.
 
 ## Android setup
 
