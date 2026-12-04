@@ -276,7 +276,7 @@ final redeemBenefitPayload = <String, dynamic>{
   'payload': <String, dynamic>{
     'action': 'redeemBenefit',
     'benefitId': '<VDBP benefit id>',
-    'benefitRef': '<VIA benefit reference>',
+    'viaBenefitReference': '<VIA benefit reference>',
   },
 };
 
@@ -287,7 +287,7 @@ await viaSdk.process(redeemBenefitPayload, viaCallbackHandler);
 | :---- | :---- | :---- |
 | `action` | `redeemBenefit` | Yes |
 | `benefitId` | VDBP benefit or offer ID being opened | Yes |
-| `benefitRef` | Opaque reference minted by VIA and carried through unmodified | Yes |
+| `viaBenefitReference` | Opaque reference minted by VIA and carried through unmodified, when available | No |
 
 ### Open benefit details
 
@@ -300,7 +300,7 @@ final viewBenefitDetailPayload = <String, dynamic>{
   'payload': <String, dynamic>{
     'action': 'viewBenefitDetail',
     'benefitId': '<VDBP benefit id>',
-    'benefitRef': '<VIA benefit reference>',
+    'viaBenefitReference': '<VIA benefit reference>',
   },
 };
 
