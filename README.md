@@ -232,25 +232,45 @@ You can attach this within a container of your screen like below:
 
 Hyper SDK internally uses an android fragment for opening the bank page and will need the control to hardware back press when the bank page is active.
 
-For Android, this can be done by wrapping your scaffold widget(or any other parent widget) with `WillPopScope` [Flutter Doumentation](https://api.flutter.dev/flutter/widgets/WillPopScope-class.html)
+For Android, this can be done by wrapping your scaffold widget(or any other parent widget) with `PopScope` [Flutter Documentation](https://api.flutter.dev/flutter/widgets/PopScope-class.html)
 
-Call `await juspay.onBackPress();` inside `onWillPop` within `WillPopScope`.
+Call `await hyperSDK.onBackPress();` inside `onPopInvokedWithResult` within `PopScope`. It returns `"true"` if the SDK has handled the back press.
 
-Handling Android Hardware Back-Press can be done using `WillPopScope` as shown below
+> **Note:** `onPopInvokedWithResult` requires Flutter 3.24 or later. On older versions, use [`WillPopScope`](#flutter-versions-older-than-324).
+
+Handling Android Hardware Back-Press can be done using `PopScope` as shown below. `SystemNavigator` comes from `package:flutter/services.dart`.
 
 ```dart
-onWillPop: () async {
-        if (Platform.isAndroid) {
-          var backpressResult = await hyperSDK.onBackPress();
-          if (backpressResult.toLowerCase() == "true") {
-            return false;
-          } else {
-            return true;
-          }
-        } else {
-          return true;
-        }
-      }
+PopScope(
+  canPop: !Platform.isAndroid,
+  onPopInvokedWithResult: (bool didPop, dynamic result) async {
+    if (didPop) return;
+    var backpressResult = await hyperSDK.onBackPress();
+    if (backpressResult.toLowerCase() == "true" || !context.mounted) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop(result);
+    } else {
+      SystemNavigator.pop();
+    }
+  },
+  child: ...,
+)
+```
+
+#### Flutter versions older than 3.24
+
+```dart
+WillPopScope(
+  onWillPop: () async {
+    if (Platform.isAndroid) {
+      var backpressResult = await hyperSDK.onBackPress();
+      return backpressResult.toLowerCase() != "true";
+    }
+    return true;
+  },
+  child: ...,
+)
 ```
 
 ### Step-5: Terminate
