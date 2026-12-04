@@ -57,8 +57,12 @@ class _PaymentPageState extends State<PaymentPage> {
       onPopInvokedWithResult: (bool didPop, dynamic result) async {
         if (didPop) return;
         var backpressResult = await widget.hyperSDK.onBackPress();
-        if (backpressResult.toLowerCase() != "true") {
-          if (context.mounted) Navigator.of(context).pop(result);
+        if (backpressResult.toLowerCase() == "true" || !context.mounted) return;
+        final navigator = Navigator.of(context);
+        if (navigator.canPop()) {
+          navigator.pop(result);
+        } else {
+          SystemNavigator.pop();
         }
       },
       // block:end:onBackPressed
