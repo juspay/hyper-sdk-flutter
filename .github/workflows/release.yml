@@ -22,19 +22,23 @@ jobs:
       # Deploy keys are disabled org-wide; hyper-sdk-app is on the main ruleset's bypass list.
       - name: Create hyper-sdk-app token
         id: app-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.HYPER_SDK_APP_CLIENT_ID }}
           private-key: ${{ secrets.HYPER_SDK_APP_PRIVATE_KEY }}
+          # The token pushes the version-bump commit and the release tag.
+          permission-contents: write
 
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           token: ${{ steps.app-token.outputs.token }}
           fetch-depth: 0
+          # The persisted token is what the `git push` steps below use.
+          persist-credentials: true
 
       - name: Set up Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           flutter-version: '3.13.0'
 
@@ -43,13 +47,15 @@ jobs:
 
       - name: Determine release type
         id: determine-release
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           shopt -s nocasematch
 
           # Determine release type based on pull request title
-          if [[ "${{ github.event.pull_request.title }}" =~ (\[breaking\]|\[major\]) ]]; then
+          if [[ "$PR_TITLE" =~ (\[breaking\]|\[major\]) ]]; then
             echo "release_type=major" >> $GITHUB_OUTPUT
-          elif [[ "${{ github.event.pull_request.title }}" =~ \[minor\] ]]; then
+          elif [[ "$PR_TITLE" =~ \[minor\] ]]; then
             echo "release_type=minor" >> $GITHUB_OUTPUT
           else
             echo "release_type=patch" >> $GITHUB_OUTPUT
@@ -60,6 +66,8 @@ jobs:
 
       - name: Generate new version
         id: new_version
+        env:
+          RELEASE_TYPE: ${{ steps.determine-release.outputs.release_type }}
         run: |
           # Get the current version from pubspec.yaml
           CURRENT_VERSION=$(grep 'version: ' pubspec.yaml | sed 's/version: //;s/+.*//')
@@ -77,9 +85,7 @@ jobs:
             exit 1
           fi
 
-          # Determine the release type (major, minor, or patch) based on PR title
-          RELEASE_TYPE="${{ steps.determine-release.outputs.release_type }}"
-
+          # RELEASE_TYPE (major, minor, or patch) comes from the step environment
           if [[ "$RELEASE_TYPE" == "major" ]]; then
             NEW_MAJOR=$((major + 1))
             NEW_MINOR=0
@@ -117,21 +123,21 @@ jobs:
       - name: Update version in pubspec.yaml
         run: |
           # Update the version in pubspec.yaml
-          sed -i "s/^version: .*/version: ${{ env.new_version }}/" pubspec.yaml
-          sed -i "s/s.version[ ]*=[ ]*'.*'/s.version          = '${{ env.new_version }}'/g" ios/hypersdkflutter.podspec
-          sed -i "1s/^/# ${{ env.new_version }}\n* ${{ env.commit_message }}\n\n/" CHANGELOG.md
+          sed -i "s/^version: .*/version: ${new_version}/" pubspec.yaml
+          sed -i "s/s.version[ ]*=[ ]*'.*'/s.version          = '${new_version}'/g" ios/hypersdkflutter.podspec
+          sed -i "1s/^/# ${new_version}\n* ${commit_message}\n\n/" CHANGELOG.md
 
           # Commit the updated pubspec.yaml file
           git add pubspec.yaml
           git add ios/hypersdkflutter.podspec
           git add CHANGELOG.md
-          git commit -m "chore: bump version to ${{ env.new_version }}"
+          git commit -m "chore: bump version to ${new_version}"
         shell: bash
 
       - name: Create tag for new version
         run: |
-          git tag "v${{ env.new_version }}"
-          git push origin "v${{ env.new_version }}"
+          git tag "v${new_version}"
+          git push origin "v${new_version}"
 
       - name: Push release commit
         run: |
