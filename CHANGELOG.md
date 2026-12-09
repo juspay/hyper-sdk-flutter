@@ -1,3 +1,6 @@
+# 4.0.63
+* ci: harden GitHub Actions workflows against zizmor findings
+
 # 4.0.62
 * fix: create release tags with the hyper-sdk-app token
 
