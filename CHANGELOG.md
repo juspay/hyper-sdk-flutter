@@ -1,3 +1,6 @@
+# 4.0.64
+* fix: support AGP 9 built-in Kotlin while keeping older AGP versions working
+
 # 4.0.63
 * ci: harden GitHub Actions workflows against zizmor findings
 
