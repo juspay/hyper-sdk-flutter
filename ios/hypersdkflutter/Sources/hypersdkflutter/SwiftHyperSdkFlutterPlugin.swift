@@ -86,6 +86,7 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
             return
         }
         self.hyperServices = HyperServices(tenantId: tenantId!, clientId: clientId!)
+        result(true)
     }
 
     private func createHyperServices(_ clientId: String?, _ result: @escaping FlutterResult) {
@@ -94,6 +95,7 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
             return
         }
         self.hyperServices = HyperServices()
+        result(true)
     }
 
     private func isInitialised(_ result: @escaping FlutterResult) {
@@ -164,6 +166,10 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
     }
 
     private func hyperFragmentView(_ viewId: Int, _ params: [String: Any], _ namespace: String, _ result: @escaping FlutterResult) {
+        if self.hyperServices == nil {
+            result(false)
+            return
+        }
         if viewId == self.processedFragmentViewId {
             result(true)
             return
@@ -184,6 +190,7 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
             result(false)
             return
         }
+        result(true)
     }
 
     private func manuallyLayoutChildren(_ view: UIView) {
