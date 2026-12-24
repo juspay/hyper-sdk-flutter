@@ -19,6 +19,8 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
     private var hyperServices: HyperServices? = nil
     private var processedViewId: Int = -1
     private var processedFragmentViewId: Int = -1
+    private weak var activeHyperView: UIView? = nil
+    private var activeHyperViewRequestId: String? = nil
     private let hyperViewController = UIViewController()
     private static var webViewCallback: JuspayWebViewConfigurationCallback? = nil
 
@@ -119,6 +121,10 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
 
             if (event == "process_result") {
                 self.processedViewId = -1
+                if let requestId = response!["requestId"] as? String,
+                   !requestId.isEmpty, requestId == self.activeHyperViewRequestId {
+                    self.clearActiveHyperView()
+                }
             }
 
             if let jsonData = try? JSONSerialization.data(withJSONObject: response!, options: .prettyPrinted) {
@@ -132,8 +138,14 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
 
     private func process(_ params: [String: Any], _ result: @escaping FlutterResult) {
         if (self.hyperServices?.isInitialised() ?? false) {
-            self.hyperServices?.baseViewController = HPJPHelpers.topViewController()
-            self.hyperServices?.shouldUseViewController = true
+            if let hyperView = self.activeHyperView, hyperView.window != nil {
+                self.hyperServices?.shouldUseViewController = false
+                self.hyperServices?.baseView = hyperView
+            } else {
+                self.clearActiveHyperView()
+                self.hyperServices?.baseViewController = HPJPHelpers.topViewController()
+                self.hyperServices?.shouldUseViewController = true
+            }
             self.hyperServices?.hyperDelegate = self
             self.hyperServices?.process(params)
         } else {
@@ -154,6 +166,8 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
             self.hyperServices?.shouldUseViewController = false
             self.hyperServices?.baseView = uiView
             self.processedViewId = viewId
+            self.activeHyperView = uiView
+            self.activeHyperViewRequestId = params["requestId"] as? String
             self.hyperServices?.hyperDelegate = self
             self.hyperServices?.process(params)
         } else {
@@ -178,12 +192,18 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
             payload["fragmentViewGroups"] = fragments
             var updatedPayload = params
             updatedPayload["payload"] = payload
+            self.clearActiveHyperView()
             self.hyperServices?.hyperDelegate = self
             self.hyperServices?.process(updatedPayload)
         } else {
             result(false)
             return
         }
+    }
+
+    private func clearActiveHyperView() {
+        self.activeHyperView = nil
+        self.activeHyperViewRequestId = nil
     }
 
     private func manuallyLayoutChildren(_ view: UIView) {
@@ -210,6 +230,7 @@ public typealias JuspayWebViewConfigurationCallback = (WKWebView) -> ()
     }
 
     private func terminate(_ result: @escaping FlutterResult) {
+        clearActiveHyperView()
         hyperServices?.terminate()
         result(true)
     }

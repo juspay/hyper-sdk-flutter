@@ -34,6 +34,7 @@ import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 import io.flutter.plugin.common.PluginRegistry
+import java.lang.ref.WeakReference
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
@@ -54,6 +55,9 @@ class HyperSdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
 
     @Volatile
     private var detached = false
+
+    private var activeHyperView: WeakReference<ViewGroup>? = null
+    private var activeHyperViewRequestId: String? = null
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPluginBinding) {
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "hyperSDK")
@@ -278,6 +282,12 @@ class HyperSdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
 
             override fun onEvent(event: JSONObject?, handler: JuspayResponseHandler?) {
                 if (event != null && event.optString("event") == "process_result") {
+                    val requestId = event.optString("requestId")
+                    runOnMain {
+                        if (requestId.isNotEmpty() && requestId == activeHyperViewRequestId) {
+                            clearActiveHyperView()
+                        }
+                    }
                     val processActivity = HyperProcessActivity.getCurrentActivity()
                     if (processActivity != null) {
                         processActivity.finish()
@@ -365,8 +375,24 @@ class HyperSdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
             throw Exception("Kotlin MainActivity should extend FlutterFragmentActivity instead of FlutterActivity!")
         }
         
-        hyperServices.process(activity,JSONObject(params))
+        val hyperView = activeHyperView(activity)
+        if (hyperView != null) {
+            hyperServices.process(activity, hyperView, JSONObject(params))
+        } else {
+            clearActiveHyperView()
+            hyperServices.process(activity, JSONObject(params))
+        }
         result.success(true)
+    }
+
+    private fun activeHyperView(activity: FragmentActivity): ViewGroup? {
+        val view = activeHyperView?.get() ?: return null
+        return if (view.id != View.NO_ID && activity.findViewById<View>(view.id) === view) view else null
+    }
+
+    private fun clearActiveHyperView() {
+        activeHyperView = null
+        activeHyperViewRequestId = null
     }
 
     private fun processWithView(id: Int?, params: Map<String, Any>, result: Result) {
@@ -380,6 +406,8 @@ class HyperSdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
         val view = id?.let { (activity as Activity).findViewById<ViewGroup>(it) }
             ?: return result.success(false)
         webViewConfigurationCallback?.let { hyperServices.setWebViewConfigurationCallback(it) }
+        activeHyperView = WeakReference(view)
+        activeHyperViewRequestId = params["requestId"] as? String
         hyperServices.process(activity, view, JSONObject(params))
         result.success(true)
     }
@@ -395,6 +423,7 @@ class HyperSdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
                 return
             }
 
+            clearActiveHyperView()
             HyperProcessActivity.setActivityCallback(object : ActivityCallback {
                 override fun onCreated(fragmentActivity: FragmentActivity) {
                     hyperServices.process(fragmentActivity,  JSONObject(params))
@@ -433,6 +462,7 @@ class HyperSdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
         fragments.put(namespace, view)
         jsonPayload.getJSONObject("payload").put("fragmentViewGroups", JSONObject().put(namespace, view));
         webViewConfigurationCallback?.let { hyperServices.setWebViewConfigurationCallback(it) }
+        clearActiveHyperView()
         hyperServices.process(activity, jsonPayload)
         result.success(true)
     }
@@ -505,6 +535,7 @@ class HyperSdkFlutterPlugin : FlutterPlugin, MethodCallHandler, ActivityAware,
     }
 
     private fun terminate(result: Result) {
+        clearActiveHyperView()
         if (hyperServices != null) {
             hyperServices?.terminate()
             result.success(true)
